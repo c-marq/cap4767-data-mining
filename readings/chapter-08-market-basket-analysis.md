@@ -1,4 +1,4 @@
-*Part III — Supervised Learning: Predicting Outcomes from Labeled Data*
+*PART III — UNSUPERVISED LEARNING: DISCOVERING HIDDEN PATTERNS WITHOUT LABELS*
 # Chapter 8 — Market Basket Analysis: What Do Customers Buy Together?
 
 <img width="1408" height="768" alt="image" src="https://github.com/user-attachments/assets/b3e0e8a2-8641-462d-9e5b-d4d0baf0ae5e" />
@@ -192,13 +192,13 @@ We're working with the same **Online Retail** dataset you've been using since Ch
 
 | Column | Type | Description |
 |--------|------|-------------|
-| Invoice | string | Invoice number. Prefix "C" = cancellation |
+| InvoiceNo | string | Invoice number. Prefix "C" = cancellation |
 | StockCode | string | Product code |
 | Description | string | Product name |
 | Quantity | int | Number of units purchased |
 | InvoiceDate | datetime | Date and time of the transaction |
-| Price | float | Unit price in GBP |
-| Customer ID | float | Unique customer identifier (may be null) |
+| UnitPrice | float | Unit price in GBP |
+| CustomerID | float | Unique customer identifier (may be null) |
 | Country | string | Customer's country |
 
 **Key data quality issues for MBA:**
@@ -404,7 +404,7 @@ print(f"Conviction: {diapers_beer['conviction'].values[0]:.4f}")
 # ...
 # Shape: 12 transactions × 11 products
 #
-# Frequent itemsets (min_support=0.15): ~10 found
+# Frequent itemsets (min_support=0.15): 8 found
 # (Diapers: 0.4167, Beer: 0.4167, {Diapers, Beer}: 0.3333, etc.)
 #
 # Association rules (lift > 1.0): ~4 rules
@@ -423,7 +423,7 @@ The numbers match exactly. The library confirms what we calculated by hand — a
 
 Also notice that each relationship produces *two* rules: {Diapers} → {Beer} and {Beer} → {Diapers}. In this case they happen to have the same confidence because both items appear in exactly 5 transactions. That's a coincidence of our small dataset — in real data, the two directions almost always differ.
 
-⚠️ **Common Pitfall**: The most common error with mlxtend is forgetting to one-hot encode the data. If you pass a raw list of transactions to `apriori()`, you'll get a `ValueError`. Always use `TransactionEncoder` first, or manually create a Boolean DataFrame.
+⚠️ **Common Pitfall**: The most common error with mlxtend is forgetting to one-hot encode the data. If you pass a raw list of transactions to `apriori()`, you'll get an error. Always use `TransactionEncoder` first, or manually create a Boolean DataFrame.
 
 🔧 **Pro Tip**: Try lowering `min_support` to 0.05. How many more itemsets does Apriori find? Most of the new ones will be single-item frequencies. Now raise `min_threshold` for lift to 2.0 in `association_rules()`. How many rules survive? Tuning these two parameters is the core skill of practical MBA — too permissive and you drown in noise, too strict and you miss genuine patterns.
 
@@ -449,12 +449,13 @@ print(f"Raw dataset: {df_raw.shape[0]:,} rows × {df_raw.shape[1]} columns")
 df = df_raw.copy()
 
 # Remove cancellations (invoices starting with 'C')
-df['Invoice'] = df['Invoice'].astype(str)
-df = df[~df['Invoice'].str.startswith('C')]
+df['InvoiceNo'] = df['InvoiceNo'].astype(str)
+df = df[~df['InvoiceNo'].str.startswith('C')]
 
-# Remove null Customer IDs and zero/negative quantities
-df = df[df['Customer ID'].notna()]
+# Remove null Customer IDs and zero/negative quantities and prices
+df = df[df['CustomerID'].notna()]
 df = df[df['Quantity'] > 0]
+df = df[df['UnitPrice'] > 0]
 
 # Remove non-product stock codes (postage, manual adjustments, etc.)
 df = df[df['StockCode'].astype(str).str.match(r'^\d')]
@@ -464,14 +465,14 @@ df['Description'] = df['Description'].str.strip()
 df = df[df['Description'].notna()]
 
 print(f"Cleaned dataset: {df.shape[0]:,} rows")
-print(f"Unique invoices: {df['Invoice'].nunique():,}")
+print(f"Unique invoices: {df['InvoiceNo'].nunique():,}")
 print(f"Unique products: {df['Description'].nunique():,}")
 
 # Expected Output:
 # Raw dataset: 541,909 rows × 8 columns
-# Cleaned dataset: ~397,000 rows
-# Unique invoices: ~18,000
-# Unique products: ~3,800
+# Cleaned dataset: 396,337 rows
+# Unique invoices: 18,402
+# Unique products: 3,860
 ```
 
 ```python
@@ -479,7 +480,7 @@ print(f"Unique products: {df['Description'].nunique():,}")
 
 # Step 3: Create basket matrix — one row per invoice, one column per product
 # For MBA, we only care about presence (1) or absence (0), not quantity
-basket = df.groupby(['Invoice', 'Description'])['Quantity'].sum().unstack()
+basket = df.groupby(['InvoiceNo', 'Description'])['Quantity'].sum().unstack()
 
 # Convert to binary: any quantity > 0 = True
 basket = basket.fillna(0)
@@ -490,17 +491,17 @@ print(f"Density: {basket.sum().sum() / (basket.shape[0] * basket.shape[1]):.4%}"
 print("(Most cells are False — this is a sparse matrix)")
 
 # Expected Output:
-# Basket matrix: ~18,000 invoices × ~3,800 products
-# Density: ~0.12%
+# Basket matrix: 18,402 invoices × 3,860 products
+# Density: 0.54%
 ```
 
 ```python
 # ---- PART 3: Run Apriori ----
 
 # Step 4: Find frequent itemsets
-# min_support=0.03 means the itemset must appear in at least 3% of invoices
+# min_support=0.02 means the itemset must appear in at least 2% of invoices
 # Start higher if your notebook runs slowly — lower gradually
-frequent_itemsets = apriori(basket, min_support=0.03, use_colnames=True)
+frequent_itemsets = apriori(basket, min_support=0.02, use_colnames=True)
 print(f"Frequent itemsets found: {len(frequent_itemsets)}")
 print(frequent_itemsets.sort_values('support', ascending=False).head(10))
 
@@ -514,10 +515,10 @@ print(rules[['antecedents', 'consequents', 'support', 'confidence',
              'lift', 'leverage', 'conviction']].head(10).to_string(index=False))
 
 # Expected Output:
-# Frequent itemsets found: ~60–100
+# Frequent itemsets found: 242 (206 single products, 35 pairs, 1 set of three)
 # (Top items: common product descriptions like candles, bags, etc.)
 #
-# Rules after filtering: ~30–80 rules
+# Rules after filtering: 68 rules
 # (Top rules by lift: product pairs with strong, genuine associations)
 ```
 
@@ -650,7 +651,7 @@ print("-" * 80)
 # This is the deliverable you'd hand to a marketing director.
 ```
 
-⚠️ **Common Pitfall**: Setting `min_support` too low on a large dataset causes a combinatorial explosion. If you set min_support=0.001 on 18,000 invoices with 3,800 products, mlxtend will try to evaluate millions of candidate pairs. Your notebook will hang, slow down, or crash. Start with min_support=0.05, check how many itemsets you get, and lower gradually. If you're getting fewer than 20 frequent itemsets, lower the threshold. If you're getting more than 500, raise it.
+⚠️ **Common Pitfall**: Setting `min_support` too low on a large dataset causes a combinatorial explosion. If you set min_support=0.001 on 18,000 invoices with 3,800 products, mlxtend will try to evaluate millions of candidate pairs. Your notebook will hang, slow down, or crash. Start with min_support=0.05, check how many itemsets you get, and lower gradually. If you're getting fewer than 20 frequent itemsets, lower the threshold. If you're getting more than 500, raise it. Also check that some itemsets hold two or more products: on this data, 0.03 gives 92 itemsets, every one a single product, and no rules at all.
 
 🔧 **Pro Tip**: Try filtering the data to a single country before running Apriori. The UK dominates this dataset — what happens if you run MBA on France-only transactions? Do the same product pairs appear, or do different cultural preferences create entirely different association rules?
 
@@ -662,7 +663,7 @@ print("-" * 80)
 
 Let's walk through what the Full Pipeline actually tells us.
 
-The network graph is your first stop. Look for clusters — groups of nodes that are tightly connected to each other but loosely connected to the rest of the graph. Each cluster represents a product family: items that sell together as a natural set. You might see a home-decoration cluster (candles, candle holders, tea light sets), a kitchen-and-dining cluster (napkins, placemats, plates), and a gift-giving cluster (cards, wrapping paper, gift bags). These clusters aren't just statistical artifacts — they represent real shopping behaviors and intentions.
+The network graph is your first stop. Look for clusters — groups of nodes that are tightly connected to each other but loosely connected to the rest of the graph. Each cluster represents a product family: items that sell together as a natural set. You might see a home-decoration cluster (candles, candle holders, tea light sets), a kitchen-and-dining cluster (napkins, placemats, plates), and a gift-giving cluster (cards, wrapping paper, gift bags). In the Online Retail run the clusters are Regency tea plates, Poppy's Playhouse toys and children's cutlery. These clusters aren't just statistical artifacts — they represent real shopping behaviors and intentions.
 
 Now look at the lift heatmap. The hottest cells are your strongest associations. A lift of 4.0 means those two products co-occur four times more often than random chance. That's not a suggestion — that's a directive. Those products should be cross-promoted, bundled, or at minimum displayed on the same page. Notice which cells are cold (lift near 1 or below). Those products have no meaningful connection — promoting them together would waste marketing budget.
 

@@ -14,7 +14,7 @@ Choose **one** of the following. Uncomment ONE option in the dataset selection c
 | Option | Dataset | Difficulty | Notes |
 |--------|---------|------------|-------|
 | A | Instacart | Expert | Download from Kaggle. Multiple CSVs requiring joins. 3.4M+ orders. |
-| B | Brazilian E-Commerce (Olist) | Intermediate | One merge required. Use `product_category_name` as the item. |
+| B | Brazilian E-Commerce (Olist) | Intermediate | One merge required. Use `product_category_name` as the item. Keep only orders with 2 or more categories (about 730) and use `min_support` between 0.005 and 0.01, or no rule will reach lift 1.5. Your results then describe those orders only. |
 | C | Restaurant Orders | Beginner | Single CSV. Fewer products = higher `min_support`. |
 
 Where each option comes from:
