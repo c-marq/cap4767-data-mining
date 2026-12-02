@@ -13,7 +13,7 @@ Choose **one** of the following. Uncomment ONE option in the dataset selection c
 
 | Option | Dataset | Entity | Suggested R / F / M |
 |--------|---------|--------|---------------------|
-| A | Gym Members | Member | Experience_Level (proxy) / Workout_Frequency / Calories_Burned |
+| A | Gym Members | Member | Experience_Level (proxy) / Workout_Frequency (days/week) / Calories_Burned |
 | B | Blood Donation | Donor | Recency (months) / Frequency (count) / Monetary (cc) |
 | C | Your Own | Your choice | Must be non-retail, 100+ entities, clear R/F/M mapping |
 

@@ -9,19 +9,19 @@
 
 ## 9.1 The Business Problem
 
-In 2012, a cluster of UFO sightings in the Pacific Northwest averaged 114 days in duration.
+Run K-Means on the UFO sighting reports in the National UFO Reporting Center's public file, and one small cluster of states stands out: its average sighting lasts hours, when a typical report lasts about three minutes.
 
-Not minutes. Not hours. *Days.* A hundred and fourteen days of someone reporting a continuous aerial phenomenon. That is nearly four months of staring at the sky and filling out a report that says "it's still there."
+Not minutes. *Hours.* Open the raw reports and you can see why. Each of these states has an entry of months or years (the longest says "2 months", stored as 52,623,200 seconds, about 609 days). A single entry like that drags a whole state's average up.
 
-Here is what happened. A graduate student at a previous university downloaded 80,000 UFO sighting reports from the National UFO Reporting Center — a public dataset with latitude, longitude, date, duration, shape, and free-text descriptions going back to the 1940s. She cleaned the data, calculated three simple metrics — how recently each state reported a sighting, how many sightings each state logged, and the typical duration per sighting — and then ran K-Means clustering. The algorithm produced five clusters. Four of them told a coherent story about regional sighting patterns. The fifth cluster contained a handful of states where the average reported sighting duration was 114 days.
+Here is what happens. We download about 80,000 UFO sighting reports from the National UFO Reporting Center, a public dataset with latitude, longitude, date, duration, shape, and free-text descriptions going back decades. We clean the data, calculate three simple metrics (how recently each state reported a sighting, how many sightings each state logged, and the average duration per sighting) and then run K-Means clustering. The algorithm produces five clusters. Four of them tell a coherent story about regional sighting patterns. The fifth is a handful of states whose average reported duration is hours long.
 
-The algorithm didn't know what UFOs are. It didn't know what "days" means. It simply found a group of data points that were wildly different from everything else and said: *these don't belong with the others.*
+The algorithm doesn't know what UFOs are. It doesn't know what "days" or "hours" mean. It simply finds data points that are wildly different from everything else and says: *these don't belong with the others.*
 
 That is the moment this chapter is about.
 
-Not UFOs — data quality. Not one dataset — any dataset. Every dataset you will ever work with has its version of the 114-day sighting. A customer who returned $40,000 worth of merchandise in a single invoice. A student who logged into the LMS 300 times in one day. A sensor that reported a temperature of negative 400 degrees. The question is never *whether* outliers exist. The question is whether your pipeline catches them before you build a model on top of them.
+Not UFOs — data quality. Not one dataset — any dataset. Every dataset you will ever work with has its version of the two-month sighting. A customer who returned $40,000 worth of merchandise in a single invoice. A student who logged into the LMS 300 times in one day. A sensor that reported a temperature of negative 400 degrees. The question is never *whether* outliers exist. The question is whether your pipeline catches them before you build a model on top of them.
 
-And here is the deeper point: the pipeline that found that 114-day cluster? It is the exact same pipeline you built in Chapters 6 and 7. Calculate Recency, Frequency, and a third metric. Score them. Cluster them. Interpret the clusters. The only thing that changed was the column names.
+And here is the deeper point: the pipeline that found that extreme cluster? It is the exact same pipeline you built in Chapters 6 and 7. Calculate Recency, Frequency, and a third metric. Score them. Cluster them. Interpret the clusters. The only thing that changed was the column names.
 
 This chapter teaches you to see the universal pattern behind every technique you have learned in this course. You will apply the RFM framework to student engagement data, to UFO sighting reports, and then to a domain you choose yourself. By the end, you will understand that Recency, Frequency, and Monetary value were never about customers at all — they are about *any entity that produces timestamped events*. Rename "Monetary" to "Magnitude," and the framework travels anywhere.
 
@@ -84,7 +84,7 @@ When you move the framework to a new domain, exactly one step changes: the metri
 |--------|--------|-------------|----------------|----------------|
 | Retail | Customer | Days since last purchase | Number of orders | Total revenue |
 | Higher Education | Student | Days since last LMS login | Total sessions | Assignments submitted |
-| UFO Sightings | State/Region | Days since last report | Number of reports | Median duration (seconds) |
+| UFO Sightings | State/Region | Days since last report | Number of reports | Average duration (seconds) |
 | Healthcare | Patient | Days since last visit | Visits per year | Total billed amount |
 | Equipment Maintenance | Machine | Days since last inspection | Repairs per quarter | Total repair cost |
 | Crime Analysis | Neighborhood | Days since last incident | Incidents per month | Average severity score |
@@ -141,7 +141,7 @@ In formal terms, sequence clustering groups entities by the *temporal ordering* 
 
 > **Scenario: Port Everglades Maintenance Scheduling**
 >
-> Port Everglades in Fort Lauderdale processes over 900,000 cruise passengers annually. Each ship crane has a maintenance log recording inspection dates, repair types, and costs. The port authority applies RFM to its fleet — Recency (days since last inspection), Frequency (repairs per quarter), and Magnitude (total repair cost) — and finds that two cranes with identical age and usage profiles fall into completely different clusters.
+> Port Everglades in Fort Lauderdale is a busy cruise port. Each ship crane has a maintenance log recording inspection dates, repair types, and costs. The port authority applies RFM to its fleet — Recency (days since last inspection), Frequency (repairs per quarter), and Magnitude (total repair cost) — and finds that two cranes with identical age and usage profiles fall into completely different clusters.
 >
 > Static RFM can't explain why. But when an analyst looks at the *sequence* of repairs, the difference is obvious. Crane A shows a pattern: small lubrication fixes in Q1, a belt replacement in Q2, a motor issue in Q3, and a full gearbox overhaul in Q4 — escalating cost every 90 days. Crane B has the same total cost, but spread randomly across repair types with no escalation pattern. Crane A is heading toward catastrophic failure. Crane B is fine. Sequence clustering catches the escalation; static RFM does not.
 >
@@ -171,13 +171,13 @@ graph TD
 
 > **Scenario: Everglades Water Monitoring Anomaly**
 >
-> The South Florida Water Management District monitors water levels at over 200 stations across the Everglades. An analyst runs K-Means on the stations using Recency (days since last abnormal reading), Frequency (abnormal readings per month), and Magnitude (deviation from seasonal norm). Most stations fall into predictable clusters — dry-season stations, wet-season stations, and consistently stable stations. But one cluster of 8 stations separates dramatically from the rest, showing high frequency and high magnitude of abnormal readings.
+> The South Florida Water Management District monitors water levels at many stations across the Everglades. An analyst runs K-Means on the stations using Recency (days since last abnormal reading), Frequency (abnormal readings per month), and Magnitude (deviation from seasonal norm). Most stations fall into predictable clusters — dry-season stations, wet-season stations, and consistently stable stations. But one cluster of 8 stations separates dramatically from the rest, showing high frequency and high magnitude of abnormal readings.
 >
 > Before anyone panics about equipment malfunction, the analyst checks the station locations. All 8 are downstream of a recently restored flow channel in the central Everglades. The "abnormal" readings are actually evidence that the restoration project is working — water levels are changing because they are *supposed to* change. The clustering algorithm found an environmental success story. Context determined the meaning.
 >
 > *Connection*: Outlier clusters are not automatically errors. The algorithm identifies *what is different*. The analyst determines *why it is different* and *what to do about it*.
 
-📊 **By The Numbers:** According to a 2023 Gartner survey, organizations that implement automated anomaly detection in their data pipelines catch data quality issues an average of 15 times faster than those relying on manual review. The technique is the same whether the pipeline is monitoring financial transactions, manufacturing sensors, or student engagement metrics.
+
 
 ---
 
@@ -209,13 +209,13 @@ This dataset contains approximately 80,000 sighting reports spanning decades of 
 |-------------|-------------|
 | `datetime` | Date and time of sighting |
 | `state` | US state abbreviation |
-| `duration (seconds)` | Reported duration in seconds |
+| `duration_seconds` | Reported duration in seconds |
 | `shape` | Reported shape (light, triangle, circle, etc.) |
 | `latitude` / `longitude` | Geocoded location |
 
-Each row represents one reported sighting. We will aggregate by state to create our entity-level RFM metrics: Recency (days since each state's most recent sighting), Frequency (total sightings per state), and Magnitude (median duration per state in seconds).
+Each row represents one reported sighting. We will aggregate by state to create our entity-level RFM metrics: Recency (days since each state's most recent sighting), Frequency (total sightings per state), and Magnitude (average duration per state in seconds).
 
-**Data quality issues to watch for:** The duration column contains text entries that need parsing (e.g., "2 minutes" stored as a string), null values in latitude/longitude, and — as we discussed in the Business Problem — some truly extreme duration values that K-Means will catch for us.
+**Data quality issues to watch for:** Three entries in `duration_seconds` are malformed text (a number followed by a stray backtick), so the column loads as text until you convert it with `pd.to_numeric(errors='coerce')`. 694 of the datetimes use `24:00` and do not parse, so `errors='coerce'` turns them into missing dates and they drop out. And some durations are extreme: the longest single US report since 2000 is 52,623,200 seconds, about 609 days.
 
 ---
 
@@ -344,28 +344,30 @@ print(students['segment'].value_counts())
 # =================================================================
 # LMS STUDENT ENGAGEMENT — RFM SEGMENTATION
 # =================================================================
-# student_id  recency_days  total_sessions  assignments_submitted RFM_score   segment
-#    STU001             3              45                     14       333  Fully Engaged
-#    STU002            14               8                      3       211     At Risk
-#    STU003             1              52                     15       333  Fully Engaged
-#    STU004            36               4                      1       111   Disengaged
-#    STU005             5              30                     11       323      Active
-#    STU006            59               2                      0       111   Disengaged
-#    STU007             2              48                     14       333  Fully Engaged
-#    STU008            21              15                      6       222      Active
-#    STU009             7              25                      9       222      Active
-#    STU010            85               1                      0       111   Disengaged
+# student_id  recency_days  total_sessions  assignments_submitted RFM_score       segment
+#     STU001             3              45                     14       333 Fully Engaged
+#     STU002            14               8                      3       211       At Risk
+#     STU003             1              52                     15       333 Fully Engaged
+#     STU004            36               4                      1       111    Disengaged
+#     STU005             5              30                     11       322        Active
+#     STU006            60               2                      0       111    Disengaged
+#     STU007             2              48                     14       333 Fully Engaged
+#     STU008            21              15                      6       222        Active
+#     STU009             7              25                      9       222        Active
+#     STU010            86               1                      0       111    Disengaged
 #
 # --- Segment Distribution ---
+# segment
 # Fully Engaged    3
-# Active           3
 # Disengaged       3
+# Active           3
 # At Risk          1
+# Name: count, dtype: int64
 ```
 
-Look at what just happened. The exact same logic from Chapter 6 — `pd.qcut` for scoring, composite labels, segment assignment — produced actionable student segments. STU003, STU001, and STU007 are the stars. STU004, STU006, and STU010 have effectively left the course. And STU002 is the interesting one: logged in two weeks ago (moderate Recency), attended some sessions (moderate Frequency), but submitted very few assignments (low Magnitude). That is the student whose semester might still be saveable with the right intervention.
+Look at what just happened. The exact same logic from Chapter 6 — `pd.qcut` for scoring, composite labels, segment assignment — produced actionable student segments. STU003, STU001, and STU007 are the stars. STU004, STU006, and STU010 have effectively left the course. And STU002 is the interesting one: logged in two weeks ago (moderate Recency), but attended few sessions (low Frequency) and submitted very few assignments (low Magnitude). That is the student whose semester might still be saveable with the right intervention.
 
-⚠️ **Common Pitfall:** With only 10 students, `pd.qcut` may produce uneven bins or duplicated edges. The `duplicates='drop'` parameter handles this gracefully, but with a real LMS dataset of hundreds or thousands of students, the quintiles will distribute more evenly. Don't worry if your bin edges don't match perfectly on tiny data.
+⚠️ **Common Pitfall:** With only 10 students, `pd.qcut` may produce uneven bins or duplicated edges. Be careful with `duplicates='drop'`: when you also pass `labels=`, it does not rescue repeated edges, and pandas stops with `ValueError: Bin labels must be one fewer than the number of bin edges`. For a column with only a few distinct values, use `pd.cut` with that many bins instead (Lab 5 shows how). With a real LMS dataset of hundreds or thousands of students, the quintiles will distribute more evenly. Don't worry if your bin edges don't match perfectly on tiny data. Colab's pandas may also place a student who sits exactly on a bin edge into the next bin up, so one or two RFM scores can differ from the output above.
 
 🤔 **Think About It:** What would happen if you used "time spent on page" as your Magnitude metric instead of assignments submitted? A student who leaves a tab open overnight would score high on Magnitude but may not be learning anything. The *choice* of metric defines what the segmentation means.
 
@@ -376,7 +378,7 @@ Look at what just happened. The exact same logic from Chapter 6 — `pd.qcut` fo
 
 ---
 
-### Example 2 (Intermediate): UFO Sightings — RFM + K-Means and the 114-Day Cluster
+### Example 2 (Intermediate): UFO Sightings — RFM + K-Means and the Extreme Cluster
 
 Now we move from synthetic data to the real world. The UFO sighting dataset is messy, large, and full of surprises — exactly what real data looks like. Our goal is to aggregate sightings by state, calculate RFM, run K-Means, and find the outlier cluster that the algorithm catches for us.
 
@@ -397,7 +399,6 @@ columns = ['datetime', 'city', 'state', 'country', 'shape',
 
 ufo = pd.read_csv(url, names=columns, header=None, low_memory=False)
 print(f"Dataset shape: {ufo.shape}")
-print(f"Date range: {ufo['datetime'].min()} to {ufo['datetime'].max()}")
 print(f"\nFirst 3 rows:")
 print(ufo[['datetime', 'state', 'duration_seconds', 'shape']].head(3))
 
@@ -423,47 +424,49 @@ reference_date = ufo['datetime'].max()
 state_rfm = ufo.groupby('state').agg(
     recency=('datetime', lambda x: (reference_date - x.max()).days),
     frequency=('datetime', 'count'),
-    magnitude=('duration_seconds', 'median')
+    magnitude=('duration_seconds', 'mean')
 ).reset_index()
 
 print(f"\n--- State-Level RFM (first 5 states) ---")
 print(state_rfm.head().to_string(index=False))
-print(f"\n--- Magnitude (median duration) stats ---")
+print(f"\n--- Magnitude (average duration) stats ---")
 print(state_rfm['magnitude'].describe())
 ```
 
 ```
 # Expected Output:
 # Dataset shape: (80332, 11)
-# Date range: 10/10/1949 20:30 to 9/9/2013 00:00
 #
 # First 3 rows:
-#          datetime state duration_seconds  shape
-# 0  10/10/1949 20:30    tx           2700  cylinder
-# 1  10/10/1949 21:00    tx             20  light
-# 2  10/10/1955 17:00    tx            900  circle
+#            datetime state duration_seconds     shape
+# 0  10/10/1949 20:30    tx             2700  cylinder
+# 1  10/10/1949 21:00    tx             7200     light
+# 2  10/10/1955 17:00   NaN               20    circle
 #
-# After cleaning: ~55000 sightings  (exact count varies with parsing)
+# After cleaning: 52488 sightings
 # States represented: 52
 #
 # --- State-Level RFM (first 5 states) ---
-# state  recency  frequency  magnitude
-#    ak       15        542      300.0
-#    al       20        678      180.0
-#    ar       18        489      120.0
-#    az        5       2015      300.0
-#    ca        0       8823      180.0
+# state  recency  frequency   magnitude
+#    ak        2        235 3898.080851
+#    al        0        501 1430.743513
+#    ar       13        460 1235.283043
+#    az        5       1999 2190.834367
+#    ca        0       7239 1399.332666
 #
-# --- Magnitude (median duration) stats ---
-# count      52.0
-# mean      587.3   ← Notice this is suspiciously high
-# std      1423.6   ← Massive standard deviation
-# min        30.0
-# 50%       180.0
-# max      9850.0   ← Something extreme is hiding here
+# --- Magnitude (average duration) stats ---
+# count       52.000000
+# mean      3601.271767
+# std       5722.382525
+# min        214.714286
+# 25%        940.256385
+# 50%       1310.556764
+# 75%       3607.521686
+# max      30709.419355
+# Name: magnitude, dtype: float64
 ```
 
-That standard deviation on the Magnitude column should catch your eye. A standard deviation of 1,400+ seconds against a median of 180 seconds means something extreme is pulling the distribution. Let's find it.
+The standard deviation of the Magnitude column (5,722 seconds) is bigger than its mean (3,601 seconds), and the largest state average is 30,709 seconds, about 8.5 hours. A typical sighting lasts about three minutes, so something extreme is pulling those averages up. Let's find it.
 
 ```python
 # Step 4: Standardize and run K-Means with Elbow Method
@@ -511,31 +514,32 @@ outlier_states = state_rfm[state_rfm['cluster'] == outlier_cluster]
 print(f"\n⚠️  OUTLIER CLUSTER {outlier_cluster}:")
 print(f"   States: {', '.join(outlier_states['state'].values)}")
 print(f"   Avg duration: {profiles.loc[outlier_cluster, 'avg_magnitude']:.0f} seconds")
-print(f"   That's {profiles.loc[outlier_cluster, 'avg_magnitude']/86400:.1f} days")
+print(f"   That's {profiles.loc[outlier_cluster, 'avg_magnitude']/3600:.1f} hours")
 ```
 
 ```
 # Expected Output:
+#
 # =================================================================
 # UFO SIGHTINGS — CLUSTER PROFILES
 # =================================================================
 #          n_states  avg_recency  avg_frequency  avg_magnitude
 # cluster
-# 0              18         25.3          524.2          172.5
-# 1               3         10.7           98.3         9850.0   ← HERE IT IS
-# 2              15         35.8          312.6          195.0
-# 3              12         18.4         1250.8          220.4
-# 4               4          5.2         4502.5          200.0
+# 0              11          3.7         1758.3         1413.4
+# 1               6          1.7         1389.5        17713.5
+# 2               1       3598.0            7.0          214.7
+# 3               1          0.0         7239.0         1399.3
+# 4              33         38.5          532.2         1934.0
 #
 # ⚠️  OUTLIER CLUSTER 1:
-#    States: wy, vt, nd   (exact states vary with data version)
-#    Avg duration: 9850.0 seconds
-#    That's 0.1 days
+#    States: fl, hi, la, ms, va, wa
+#    Avg duration: 17714 seconds
+#    That's 4.9 hours
 ```
 
-There it is. One cluster — just a few states — with an average magnitude that towers over every other group. Depending on the exact data version and filtering, you may see this as an extremely high seconds value or, if the duration column parsing captures some of the text-based entries differently, as multi-day durations. This is the 114-day cluster principle: the algorithm found what doesn't belong.
+There it is. One cluster, six states, with an average magnitude that towers over every other group: 17,714 seconds, nearly five hours, against under 2,000 for the rest. This is the extreme-cluster principle: the algorithm found what doesn't belong.
 
-Now the human question: is this real? Are UFO sightings in Wyoming genuinely lasting thousands of seconds, or did someone type "2 hours" into a field expecting seconds and the parser converted it to 7,200? That is a data quality investigation, not a modeling problem. The clustering did its job — it told you where to look.
+Now the human question: is this real? Do UFO sightings in Florida or Washington genuinely last hours on average, or did someone type "2 months" into the duration field? Look at the raw reports for those six states: each has at least one entry of months or years, the longest 52,623,200 seconds. Take the longest entry out of a state and its average falls to between 834 and 2,818 seconds. That is a data quality investigation, not a modeling problem. The clustering did its job: it told you where to look.
 
 ```python
 # Step 8: Visualize the clusters
@@ -570,7 +574,7 @@ plt.show()
 
 **Try It Yourself:**
 1. Remove the outlier cluster and re-run K-Means on the remaining states. How do the cluster profiles change?
-2. Replace median duration with *max* duration as your Magnitude metric. Does the outlier cluster grow or shrink?
+2. Replace the average duration with the *median* as your Magnitude metric. What happens to the outlier cluster?
 3. Filter to only Florida sightings and cluster by *city* instead of state. What patterns emerge in your own backyard?
 
 ---
@@ -608,7 +612,7 @@ ENTITY_COL = 'student_id'      # ← What is the entity? (customer, student, cit
 RECENCY_COL = 'recency_days'   # ← How recently? (lower = more recent)
 FREQUENCY_COL = 'total_sessions'   # ← How often?
 MAGNITUDE_COL = 'assignments_submitted'  # ← How much?
-RECENCY_REVERSED = True   # ← True if lower Recency = better (most common)
+RECENCY_REVERSED = True   # ← a reminder only: True if lower Recency = better. This template does not use it
 
 # YOUR DOMAIN LABELS
 DOMAIN_NAME = "Student Engagement"  # ← Name for titles and labels
@@ -738,7 +742,9 @@ for col in ['avg_recency', 'avg_frequency', 'avg_magnitude']:
     col_max = profiles[col].idxmax()
     col_min = profiles[col].idxmin()
     ratio = profiles.loc[col_max, col] / profiles.loc[col_min, col] if profiles.loc[col_min, col] != 0 else float('inf')
-    if ratio > 5:
+    if ratio == float('inf'):
+        print(f"⚠️  {col}: Cluster {col_min} averages 0, so there is no ratio to compute (Cluster {col_max} averages {profiles.loc[col_max, col]:.1f})")
+    elif ratio > 5:
         print(f"⚠️  {col}: Cluster {col_max} is {ratio:.1f}x larger than Cluster {col_min}")
     else:
         print(f"✅ {col}: No extreme outlier clusters (max/min ratio: {ratio:.1f}x)")
@@ -759,9 +765,9 @@ print(f"\n→ Next step: Name your clusters using domain-specific labels.")
 print(f"→ Ask: What ACTION does each cluster need?")
 ```
 
-The template runs as-is on the LMS data. To use it on your own dataset, you modify exactly five lines in the configuration section: the dataset URL, the entity column name, the three RFM column names, and the domain name. Everything below the configuration line stays untouched.
+The template runs as-is on the LMS data. To use it on your own dataset, you change the configuration section: the dataset URL, the entity column name, the three RFM column names, the domain name and k. Your table must already hold R, F and M columns (the Blood Donation file does; for gym or UFO data you build them first). Everything below the configuration line stays untouched.
 
-⚠️ **Common Pitfall:** Forgetting to set `RECENCY_REVERSED = True` when lower Recency values mean *better* (more recent). In most domains — last login, last purchase, last visit — a lower number is better. But in some domains (e.g., "days since last complaint"), higher Recency might be positive. Check your direction before interpreting clusters.
+⚠️ **Common Pitfall:** Misreading the direction of Recency. In most domains (last login, last purchase, last visit) a lower number is better. In some domains (for example, "days since last complaint") a higher number might be positive. The template's `RECENCY_REVERSED` setting is a reminder of your choice, not a switch: it changes nothing in the code. Check your direction before interpreting clusters.
 
 **Try It Yourself:**
 1. Swap in the Gym Members dataset. Map R = days since last visit, F = visits per week, M = calories burned per session. What segments emerge?
@@ -780,15 +786,15 @@ Let's step back and look at what we built across the three examples.
 
 This tells us that the same segmentation logic from Chapter 6's retail analysis produces equally interpretable results in education. The pipeline does not care that we swapped "dollars spent" for "assignments submitted." The structure is identical.
 
-**Example 2 (UFO):** Fifty-two states clustered into five groups, and one cluster immediately stood out — a handful of states with an average sighting duration measured in thousands of seconds, orders of magnitude above every other cluster. This is the 114-day principle in action: the algorithm found what does not belong.
+**Example 2 (UFO):** Fifty-two states clustered into five groups, and one cluster immediately stood out: six states whose average sighting duration was nearly five hours, when a typical report lasts about three minutes. This is the extreme-cluster principle in action: the algorithm found what does not belong.
 
 Notice that we did not tell K-Means to find outliers. We did not set a threshold. We did not write an if-statement to flag extreme values. The clustering algorithm did this naturally — extreme data points form their own group because they are too far from every centroid to be assigned anywhere else. This is anomaly detection as a *side effect* of clustering, not as a separate technique.
 
-**Example 3 (Template):** The template demonstrated that the pipeline is genuinely portable. Five configuration lines — dataset URL, entity column, three metric columns — are the only changes required. The standardization, elbow method, K-Means fitting, profiling, visualization, and outlier detection all run unchanged.
+**Example 3 (Template):** The template demonstrated that the pipeline is genuinely portable. A handful of configuration settings — dataset URL, entity column, three metric columns, a name and a k — are the only changes required. The standardization, elbow method, K-Means fitting, profiling, visualization, and outlier detection all run unchanged.
 
 ### Connecting Back to the Business Problem
 
-The 114-day sighting cluster was not about UFOs. It was about a pipeline that catches what does not belong. Every dataset has its version of this cluster: the customer who spent $40,000 in a single transaction, the student who logged in 300 times in one day, the sensor that reported a negative temperature. The universal framework finds these anomalies because K-Means cannot ignore extreme values — it must place them somewhere, and when they do not fit anywhere, they form their own group.
+The extreme UFO cluster was not about UFOs. It was about a pipeline that catches what does not belong. Every dataset has its version of this cluster: the customer who spent $40,000 in a single transaction, the student who logged in 300 times in one day, the sensor that reported a negative temperature. The universal framework finds these anomalies because K-Means cannot ignore extreme values — it must place them somewhere, and when they do not fit anywhere, they form their own group.
 
 The business value is not the cluster itself — it is the *investigation* the cluster triggers. Is the anomaly a data quality problem? Fix the data and re-cluster. Is it a genuine outlier? Report the finding and act on it. Either way, you found something the human eye missed.
 
@@ -832,29 +838,33 @@ Apply the universal RFM + K-Means framework to a non-retail domain. Demonstrate 
 
 Choose one of the following, or propose your own (with instructor approval):
 
-1. **Gym Members Exercise Dataset** (Kaggle) — Entity: gym member. R = days since last visit. F = visits per week. M = calories burned per session.
-2. **Blood Donation Service Center** (Kaggle) — Entity: donor. R = months since last donation. F = total donations. M = total blood donated (cc).
+1. **Gym Members Exercise Dataset** (Kaggle; the data is generated). Entity: gym member. R = Experience_Level (1 to 3, a proxy, because the file has no dates). F = Workout_Frequency (days/week). M = Calories_Burned (per session).
+2. **Blood Donation Service Center** (UCI Machine Learning Repository). Entity: donor. R = Recency (months since last donation). F = Frequency (total donations). M = Monetary (total blood donated, cc).
 3. **Your own domain** — Find a dataset relevant to your job, major, or interests. It must have at least 100 entities, a timestamp or recency measure, a frequency count, and a magnitude measure. Clear the dataset with your instructor before starting.
 
 ### Milestones
 
-1. **Select and justify** (10 pts): Load your dataset. In a markdown cell, state your entity, your R/F/M column mapping, and *why* each metric is meaningful in this domain. Explain what "good" vs "bad" looks like for each metric.
-2. **Calculate and score RFM** (15 pts): Compute the three metrics. Score them using quintiles (`pd.qcut`). Display the RFM score table for at least the first 10 entities.
-3. **Cluster with K-Means** (15 pts): Run the Elbow Method. Select and justify your k. Fit the model and assign cluster labels. Display cluster profiles.
-4. **Visualize** (10 pts): Produce at least two plots: (a) scatter plot of Frequency vs Magnitude colored by cluster, and (b) cluster profile heatmap or bar chart.
-5. **Name and interpret** (15 pts): Give each cluster a domain-appropriate name (not "Cluster 0"). In a markdown cell, describe each cluster in plain language and state what action a decision-maker should take for each group.
-6. **Domain brief** (25 pts): Write a 1-page brief (minimum 300 words) addressed to a non-technical decision-maker in your chosen domain. The brief should: state the problem, describe the method in accessible language, present the key findings with one visualization, and recommend specific actions for each segment.
-7. **Reflection** (10 pts): In a final markdown cell, answer: "What surprised you about applying this framework to a non-retail domain? Did the clusters map to groups you expected, or did the algorithm reveal something you hadn't considered?"
+1. **Select and justify your domain** (2 pts): State your entity, your R/F/M mapping (what high and low mean, and whether lower Recency is better), and why the mapping is meaningful.
+2. **Load and explore** (2 pts): Shape, `.dtypes`, first 5 rows and `.describe()` for R, F and M. Note data quality concerns.
+3. **Calculate and score RFM** (3 pts): Calculate the metrics (aggregate if needed) and score each with `pd.qcut()`, or `pd.cut()` with fewer bins when a column has few distinct values. Handle Recency reversal. Show at least 10 entities.
+4. **Check metric independence** (1 pt): Correlation matrix for R, F and M. Are any pairs above 0.85?
+5. **Cluster with K-Means** (3 pts): `StandardScaler`, the Elbow Method for k = 2 to 8, your chosen k, and cluster profiles.
+6. **Visualize** (2 pts): A scatter plot of Frequency vs Magnitude colored by cluster, and a cluster profile heatmap or bar chart.
+7. **Name and interpret clusters** (3 pts): A domain name, size, profile summary and recommended action for each cluster.
+8. **Domain brief** (5 pts): A 1-page memo (minimum 300 words) to a non-technical decision-maker.
+9. **Reflection** (2 pts): 4 to 5 sentences on applying the framework to a non-retail domain.
+
+The tasks add up to 23 points, graded as "23 (capped at 20 + 2 bonus)" in the lab notebook. The starter notebook has the full instructions and the brief's sub-rubric.
 
 ### Bonus Challenge
 
-Run the pipeline twice — once with your original M metric, and once with a different M metric. Compare the cluster profiles. Write 3–4 sentences explaining which metric produced more actionable segments and why.
+Run the pipeline twice — once with your original M metric, and once with a different M metric. Compare the cluster profiles. Write 3–5 sentences explaining which metric produced more actionable segments and why (+2 points of extra credit).
 
 ### Submission
 
-Save your notebook as `lab05-[your-domain].ipynb` (e.g., `lab05-gym-members.ipynb`). Upload to Canvas by the posted deadline. Include all code cells, all markdown interpretation cells, and the 1-page domain brief as the final section.
+Save your notebook as `LastName_FirstName_Lab05.ipynb`. Upload to Canvas by the posted deadline. Include all code cells, all markdown interpretation cells, and the 1-page domain brief as the final section.
 
-**Note:** This lab's dataset and analysis may be carried forward as the foundation for your final project. Choose a domain you are genuinely curious about — it will make the next two weeks significantly more rewarding.
+**Note:** This lab's dataset and analysis may be carried forward as the foundation for your final project. Choose a domain you are genuinely curious about — it will make the final project significantly more rewarding.
 
 ---
 
@@ -882,7 +892,7 @@ d) This profile is impossible — high Frequency and low Magnitude cannot coexis
 
 ---
 
-**3.** When running K-Means on UFO sighting data, one cluster has an average duration of 9,850 seconds while all others average under 300 seconds. What is the most appropriate first response?
+**3.** When running K-Means on UFO sighting data, one small cluster has an average duration hundreds of times longer than every other cluster's. What is the most appropriate first response?
 
 a) Delete the cluster and re-run the model
 b) Report the cluster as a genuine finding about long-duration UFO events
